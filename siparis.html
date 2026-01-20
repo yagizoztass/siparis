@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Sipariş Oluştur</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #f2f3f7;
+  padding: 30px;
+}
+
+.container {
+  max-width: 650px;
+  margin: auto;
+  background: white;
+  padding: 25px;
+  border-radius: 12px;
+  box-shadow: 0 0 20px rgba(0,0,0,0.1);
+}
+
+textarea {
+  width: 100%;
+  height: 140px;
+  padding: 12px;
+}
+
+button {
+  padding: 12px 22px;
+  background: #4CAF50;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  margin-top: 12px;
+}
+
+#siparisBtn {
+  display: none;
+  background: #25D366;
+}
+
+#sonuc {
+  margin-top: 15px;
+  font-weight: bold;
+  white-space: pre-line;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2 id="urunBaslik">Sipariş</h2>
+
+<textarea id="istek" placeholder="İsteğinizi detaylı yazın..."></textarea>
+
+<button onclick="analizEt()">Analiz Et</button>
+
+<p id="sonuc"></p>
+
+<button id="siparisBtn">Sipariş Ver (WhatsApp)</button>
+
+</div>
+
+<script>
+const params = new URLSearchParams(window.location.search);
+const urun = params.get("urun") || "genel";
+
+let urunAdi = "Genel Yazılım";
+let tabanFiyat = 100;
+
+if (urun === "unity3d") { urunAdi = "Unity ile 3D Oyun"; tabanFiyat = 300; }
+if (urun === "unity2d") { urunAdi = "Unity ile 2D Oyun"; tabanFiyat = 100; }
+if (urun === "vsapp") { urunAdi = "Visual Studio Uygulama"; tabanFiyat = 250; }
+if (urun === "htmlweb") { urunAdi = "HTML Web Sitesi"; tabanFiyat = 150; }
+
+document.getElementById("urunBaslik").innerText = urunAdi;
+
+function siparisNoUret() {
+  return "SP-" + Math.floor(100000 + Math.random() * 900000);
+}
+
+function analizEt() {
+  const metin = document.getElementById("istek").value.trim();
+  if (!metin) return alert("İstek yaz");
+
+  let fiyat = tabanFiyat;
+  if (metin.toLowerCase().includes("online")) fiyat += 150;
+  if (metin.length > 300) fiyat += 100;
+
+  const siparisNo = siparisNoUret();
+
+  document.getElementById("sonuc").innerText =
+    "Tahmini Fiyat: " + fiyat + " TL\nSipariş No: " + siparisNo;
+
+  const btn = document.getElementById("siparisBtn");
+  btn.style.display = "inline-block";
+
+  btn.onclick = function () {
+    const mesaj =
+      "Sipariş No: " + siparisNo + "\n" +
+      "Ürün: " + urunAdi + "\n" +
+      "Fiyat: " + fiyat + " TL\n\n" +
+      metin;
+
+    window.open(
+      "https://wa.me/905073953842?text=" + encodeURIComponent(mesaj),
+      "_blank"
+    );
+  };
+}
+</script>
+
+</body>
+</html>
