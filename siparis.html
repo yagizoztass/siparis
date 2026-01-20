@@ -1,118 +1,176 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<meta charset="UTF-8">
-<title>Sipariş Oluştur</title>
+  <meta charset="UTF-8">
+  <title>Sipariş Ver</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<style>
-body {
-  font-family: Arial, sans-serif;
-  background: #f2f3f7;
-  padding: 30px;
-}
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
 
-.container {
-  max-width: 650px;
-  margin: auto;
-  background: white;
-  padding: 25px;
-  border-radius: 12px;
-  box-shadow: 0 0 20px rgba(0,0,0,0.1);
-}
+    .card {
+      background: #111;
+      width: 100%;
+      max-width: 520px;
+      padding: 25px;
+      border-radius: 14px;
+      box-shadow: 0 0 30px rgba(0,0,0,.6);
+      animation: fadeIn .6s ease;
+    }
 
-textarea {
-  width: 100%;
-  height: 140px;
-  padding: 12px;
-}
+    @keyframes fadeIn {
+      from {opacity:0; transform:translateY(20px);}
+      to {opacity:1; transform:translateY(0);}
+    }
 
-button {
-  padding: 12px 22px;
-  background: #4CAF50;
-  color: white;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  margin-top: 12px;
-}
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
 
-#siparisBtn {
-  display: none;
-  background: #25D366;
-}
+    select, textarea, button {
+      width: 100%;
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 8px;
+      border: none;
+      font-size: 15px;
+    }
 
-#sonuc {
-  margin-top: 15px;
-  font-weight: bold;
-  white-space: pre-line;
-}
-</style>
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+    }
+
+    button {
+      background: #00e676;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #00c853;
+    }
+
+    .price {
+      margin-top: 15px;
+      font-size: 20px;
+      font-weight: bold;
+      text-align: center;
+      color: #00e676;
+    }
+  </style>
 </head>
 
 <body>
 
-<div class="container">
+<div class="card">
+  <h1>📦 Sipariş Oluştur</h1>
 
-<h2 id="urunBaslik">Sipariş</h2>
+  <select id="service">
+    <option value="3D">Unity 3D Oyun Yapımı</option>
+    <option value="2D">Unity 2D Oyun Yapımı</option>
+    <option value="VS">Visual Studio Uygulama</option>
+    <option value="HTML">HTML Web Sitesi</option>
+  </select>
 
-<textarea id="istek" placeholder="İsteğinizi detaylı yazın..."></textarea>
+  <textarea id="request" placeholder="İsteğini detaylı şekilde yaz..."></textarea>
 
-<button onclick="analizEt()">Analiz Et</button>
+  <button onclick="analyze()">Fiyatı Hesapla</button>
 
-<p id="sonuc"></p>
+  <div class="price" id="priceText"></div>
 
-<button id="siparisBtn">Sipariş Ver (WhatsApp)</button>
-
+  <button onclick="order()">Sipariş Ver</button>
 </div>
 
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
 <script>
-const params = new URLSearchParams(window.location.search);
-const urun = params.get("urun") || "genel";
-
-let urunAdi = "Genel Yazılım";
-let tabanFiyat = 100;
-
-if (urun === "unity3d") { urunAdi = "Unity ile 3D Oyun"; tabanFiyat = 300; }
-if (urun === "unity2d") { urunAdi = "Unity ile 2D Oyun"; tabanFiyat = 100; }
-if (urun === "vsapp") { urunAdi = "Visual Studio Uygulama"; tabanFiyat = 250; }
-if (urun === "htmlweb") { urunAdi = "HTML Web Sitesi"; tabanFiyat = 150; }
-
-document.getElementById("urunBaslik").innerText = urunAdi;
-
-function siparisNoUret() {
-  return "SP-" + Math.floor(100000 + Math.random() * 900000);
-}
-
-function analizEt() {
-  const metin = document.getElementById("istek").value.trim();
-  if (!metin) return alert("İstek yaz");
-
-  let fiyat = tabanFiyat;
-  if (metin.toLowerCase().includes("online")) fiyat += 150;
-  if (metin.length > 300) fiyat += 100;
-
-  const siparisNo = siparisNoUret();
-
-  document.getElementById("sonuc").innerText =
-    "Tahmini Fiyat: " + fiyat + " TL\nSipariş No: " + siparisNo;
-
-  const btn = document.getElementById("siparisBtn");
-  btn.style.display = "inline-block";
-
-  btn.onclick = function () {
-    const mesaj =
-      "Sipariş No: " + siparisNo + "\n" +
-      "Ürün: " + urunAdi + "\n" +
-      "Fiyat: " + fiyat + " TL\n\n" +
-      metin;
-
-    window.open(
-      "https://wa.me/905073953842?text=" + encodeURIComponent(mesaj),
-      "_blank"
-    );
+  const firebaseConfig = {
+    apiKey: "AIzaSyAi2ol_l0pjAhMEMKd0owY8ywcwuNYHnRQ",
+    authDomain: "ygzgame.firebaseapp.com",
+    projectId: "ygzgame",
+    storageBucket: "ygzgame.firebasestorage.app",
+    messagingSenderId: "488515541899",
+    appId: "1:488515541899:web:589390653a18caa5086d8e"
   };
-}
+
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.firestore();
+
+  let finalPrice = 0;
+  let orderNo = "";
+
+  function analyze() {
+    const text = document.getElementById("request").value;
+    const service = document.getElementById("service").value;
+
+    if (text.length < 10) {
+      alert("İstek çok kısa.");
+      return;
+    }
+
+    let base = 0;
+    if (service === "3D") base = 300;
+    if (service === "2D") base = 150;
+    if (service === "VS") base = 200;
+    if (service === "HTML") base = 120;
+
+    // basit AI mantığı (kelime + teknik terim)
+    let words = text.split(" ").length;
+    let multiplier = 1;
+
+    if (words > 50) multiplier += 0.3;
+    if (words > 100) multiplier += 0.6;
+
+    if (text.toLowerCase().includes("online")) multiplier += 0.3;
+    if (text.toLowerCase().includes("çok oyunculu")) multiplier += 0.5;
+    if (text.toLowerCase().includes("firebase")) multiplier += 0.2;
+
+    finalPrice = Math.round(base * multiplier);
+    document.getElementById("priceText").innerText = "Tahmini Fiyat: " + finalPrice + " ₺";
+  }
+
+  function order() {
+    if (finalPrice === 0) {
+      alert("Önce fiyat hesapla.");
+      return;
+    }
+
+    orderNo = "YGZ-" + Date.now();
+
+    const data = {
+      siparisNo: orderNo,
+      hizmet: document.getElementById("service").value,
+      istek: document.getElementById("request").value,
+      fiyat: finalPrice,
+      tarih: new Date()
+    };
+
+    db.collection("siparisler").add(data).then(() => {
+      const msg =
+        "Yeni Sipariş\n" +
+        "Sipariş No: " + orderNo + "\n" +
+        "Hizmet: " + data.hizmet + "\n" +
+        "Fiyat: " + finalPrice + " TL";
+
+      const phone = "905073953842";
+      window.open("https://wa.me/" + phone + "?text=" + encodeURIComponent(msg), "_blank");
+    });
+  }
 </script>
 
 </body>
 </html>
+
